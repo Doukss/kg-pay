@@ -1,0 +1,68 @@
+import { useState } from 'react'
+import { useNavigate, Link } from 'react-router-dom'
+import AuthLayout from './AuthLayout.jsx'
+import Input from '../../components/ui/Input.jsx'
+import Button from '../../components/ui/Button.jsx'
+import { useAuth } from '../../context/AuthContext.jsx'
+
+export default function LoginPage() {
+  const navigate = useNavigate()
+  const [form, setForm] = useState({ email: '', password: '' })
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+
+  const { login } = useAuth()
+
+  function handleChange(e) {
+    setForm((f) => ({ ...f, [e.target.name]: e.target.value }))
+  }
+
+  async function handleSubmit(e) {
+    e.preventDefault()
+    setError('')
+    setLoading(true)
+    try {
+      await login(form)
+      navigate('/dashboard')
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <AuthLayout
+      title="Connectez-vous"
+      subtitle="Retrouvez votre registre de loyers."
+      footer={<>Pas encore de compte ? <Link to="/register">Créer un compte agence</Link></>}
+    >
+      <form className="auth-form" onSubmit={handleSubmit} noValidate>
+        {error && <p className="auth__error" role="alert">{error}</p>}
+        <Input
+          id="email"
+          name="email"
+          type="email"
+          label="Email professionnel"
+          placeholder="agence@exemple.sn"
+          value={form.email}
+          onChange={handleChange}
+          required
+        />
+        <Input
+          id="password"
+          name="password"
+          type="password"
+          label="Mot de passe"
+          placeholder="••••••••"
+          value={form.password}
+          onChange={handleChange}
+          required
+        />
+        <Button type="submit" variant="primary" disabled={loading}>
+          {loading ? 'Connexion…' : 'Se connecter'}
+        </Button>
+      </form>
+    </AuthLayout>
+  )
+}

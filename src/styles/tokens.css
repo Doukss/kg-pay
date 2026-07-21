@@ -1,0 +1,67 @@
+:root {
+  /* Neutres — thème sombre, proche du noir, sans teinte chaude dominante
+     (inspiré du style K-PAY : noir/gris quasi monochrome) */
+  --bg-page: #0A0A0C;
+  --bg-surface: #141416;
+  --bg-surface-2: #1D1D20;
+  --bg-surface-3: #26262A;
+
+  --border-subtle: rgba(255, 255, 255, 0.10);
+  --border-subtle-2: rgba(255, 255, 255, 0.18);
+
+  --text-primary: #F2F2F1;
+  --text-secondary: #C7C7CC;
+  --text-muted: #8E8E96;
+  --text-faint: #6A6A72;
+
+  /* Accent unique — gardé volontairement discret et rare, pour ne pas
+     retomber dans un style "IA générique" tout en restant neutre */
+  --accent-500: #C9A24B;
+  --accent-600: #A9843A;
+  --accent-100: rgba(201, 162, 75, 0.14);
+
+  /* Couleurs fonctionnelles de statut — conservées car elles portent une
+     information réelle (payé / en retard / à venir), pas une décoration */
+  --success-600: #4CAE7A;
+  --success-100: rgba(76, 174, 122, 0.14);
+
+  --danger-600: #E0655D;
+  --danger-100: rgba(224, 101, 93, 0.14);
+
+  --pending-600: #D2A94F;
+  --pending-100: rgba(210, 169, 79, 0.14);
+
+  /* Typographie */
+  --font-display: 'Fraunces', ui-serif, Georgia, serif;
+  --font-body: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  /* Échelle */
+  --step--1: clamp(0.83rem, 0.8rem + 0.1vw, 0.9rem);
+  --step-0: clamp(1rem, 0.96rem + 0.2vw, 1.1rem);
+  --step-1: clamp(1.2rem, 1.1rem + 0.4vw, 1.4rem);
+  --step-2: clamp(1.5rem, 1.3rem + 0.8vw, 1.9rem);
+  --step-3: clamp(1.9rem, 1.6rem + 1.4vw, 2.6rem);
+  --step-4: clamp(2.4rem, 1.9rem + 2.4vw, 3.6rem);
+  --step-5: clamp(3rem, 2.2rem + 3.6vw, 4.8rem);
+
+  --space-1: 0.4rem;
+  --space-2: 0.8rem;
+  --space-3: 1.2rem;
+  --space-4: 1.6rem;
+  --space-5: 2.4rem;
+  --space-6: 3.2rem;
+  --space-7: 4.8rem;
+  --space-8: 6.4rem;
+  --space-9: 9.6rem;
+
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --radius-pill: 999px;
+
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.35);
+  --shadow-lifted: 0 4px 10px rgba(0, 0, 0, 0.35), 0 20px 50px rgba(0, 0, 0, 0.45);
+
+  --container: 1180px;
+}
