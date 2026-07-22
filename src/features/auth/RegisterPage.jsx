@@ -1,34 +1,34 @@
-import { useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
-import AuthLayout from './AuthLayout.jsx'
-import Input from '../../components/ui/Input.jsx'
-import Button from '../../components/ui/Button.jsx'
-import { useAuth } from '../../context/AuthContext.jsx'
+import { useState } from "react";
+import { useNavigate, Link } from "react-router-dom";
+import AuthLayout from "./AuthLayout.jsx";
+import Input from "../../components/ui/Input.jsx";
+import Button from "../../components/ui/Button.jsx";
+import { useAuth } from "../../context/AuthContext.jsx";
 
-const EMPTY_FORM = { agencyName: '', email: '', phone: '', password: '' }
+const EMPTY_FORM = { agencyName: "", email: "", phone: "", password: "" };
 
 export default function RegisterPage() {
-  const navigate = useNavigate()
-  const { register } = useAuth()
-  const [form, setForm] = useState(EMPTY_FORM)
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(false)
+  const navigate = useNavigate();
+  const { register } = useAuth();
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
   function handleChange(e) {
-    setForm((f) => ({ ...f, [e.target.name]: e.target.value }))
+    setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
   }
 
   async function handleSubmit(e) {
-    e.preventDefault()
-    setError('')
-    setLoading(true)
+    e.preventDefault();
+    setError("");
+    setLoading(true);
     try {
-      await register(form)
-      navigate('/dashboard')
+      await register(form);
+      navigate("/dashboard");
     } catch (err) {
-      setError(err.message)
+      setError(err.message);
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
   }
 
@@ -36,10 +36,25 @@ export default function RegisterPage() {
     <AuthLayout
       title="Créez votre compte agence"
       subtitle="Deux minutes suffisent. Gratuit jusqu'à 10 locataires."
-      footer={<>Déjà un compte ? <Link to="/login">Se connecter</Link></>}
+      footer={
+        <>
+          Déjà un compte ? <Link to="/login">Se connecter</Link>
+        </>
+      }
     >
-      <form className="auth-form" onSubmit={handleSubmit} noValidate>
-        {error && <p className="auth__error" role="alert">{error}</p>}
+      <form
+        className="flex flex-col gap-space-3 mt-space-2"
+        onSubmit={handleSubmit}
+        noValidate
+      >
+        {error && (
+          <p
+            className="bg-danger-soft text-danger px-space-3 py-space-2 rounded-sm text-step--1"
+            role="alert"
+          >
+            {error}
+          </p>
+        )}
         <Input
           id="agencyName"
           name="agencyName"
@@ -80,9 +95,9 @@ export default function RegisterPage() {
           required
         />
         <Button type="submit" variant="gold" disabled={loading}>
-          {loading ? 'Création du compte…' : 'Créer mon compte'}
+          {loading ? "Création du compte…" : "Créer mon compte"}
         </Button>
       </form>
     </AuthLayout>
-  )
+  );
 }

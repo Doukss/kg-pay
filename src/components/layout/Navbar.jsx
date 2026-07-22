@@ -1,22 +1,39 @@
 import { Link } from "react-router-dom";
 import Button from "../ui/Button.jsx";
-import "./Navbar.css";
 
 export default function Navbar() {
   return (
-    <header className="navbar">
-      <div className="container navbar__inner">
-        <Link to="/" className="navbar__brand">
-          <span className="navbar__mark">Kër</span>guiPa
+    <header className="sticky top-0 z-40 bg-page/75 backdrop-blur-[10px] h-[80px]">
+      <div className="w-full max-w-[var(--container)] mx-auto px-space-4 flex items-center justify-between gap-space-4 py-space-3 h-full">
+        <Link
+          to="/"
+          className="font-display text-step-1 font-semibold text-primary"
+        >
+          <span className="text-accent">Kër</span>guiPa
         </Link>
 
-        <nav className="navbar__links" aria-label="Navigation principale">
-          <a href="#fonctionnalites">Fonctionnalités</a>
-          <a href="#comment-ca-marche">Comment ça marche</a>
-          <a href="#tarifs">Tarifs</a>
+        <nav
+          className="hidden md:flex gap-space-5 text-step--1 font-semibold text-secondary"
+          aria-label="Navigation principale"
+        >
+          <a
+            href="#fonctionnalites"
+            className="hover:text-primary transition-colors"
+          >
+            Fonctionnalités
+          </a>
+          <a
+            href="#comment-ca-marche"
+            className="hover:text-primary transition-colors"
+          >
+            Comment ça marche
+          </a>
+          <a href="#tarifs" className="hover:text-primary transition-colors">
+            Tarifs
+          </a>
         </nav>
 
-        <div className="navbar__actions">
+        <div className="flex items-center gap-space-2">
           <Button as={Link} to="/login" variant="ghost" size="sm">
             Se connecter
           </Button>
