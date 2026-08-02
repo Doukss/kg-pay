@@ -1,35 +1,63 @@
+import { useMemo, useState } from "react";
+import { BarChart, Bar, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useAuth } from "../../context/AuthContext.jsx";
 import Button from "../../components/ui/Button.jsx";
 
+const starterTenants = [
+  { id: "t1", name: "Mame Diop", phone: "+221 77 123 45 67", unit: "Apt. 2A", rent: 250000, dueDay: 5, status: "payé" },
+  { id: "t2", name: "Samba Ndiaye", phone: "+221 76 234 56 78", unit: "Apt. 3B", rent: 180000, dueDay: 5, status: "retard" },
+  { id: "t3", name: "Aïssatou Fall", phone: "+221 78 345 67 89", unit: "Studio 1", rent: 320000, dueDay: 10, status: "à relancer" },
+];
+const starterPayments = [{ id: "p1", tenantId: "t1", amount: 250000, method: "Wave", date: "2026-07-05" }];
+const money = (value) => new Intl.NumberFormat("fr-SN").format(value) + " F";
+const keyFor = (tenantId) => `kerguipa_dashboard_${tenantId}`;
+
+function loadData(tenantId) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(keyFor(tenantId)) || "null");
+    return saved || { tenants: starterTenants, payments: starterPayments, scenarios: { "J-3": "Bonjour {{locataire}}, votre loyer de {{montant}} arrive à échéance dans 3 jours.", "J-1": "Rappel : votre loyer de {{montant}} est attendu demain.", "J+1": "Bonjour {{locataire}}, votre loyer est en retard. Merci de régulariser dès que possible.", "J+5": "Bonjour {{locataire}}, votre loyer reste impayé. Contactez votre agence." } };
+  } catch { return { tenants: starterTenants, payments: starterPayments, scenarios: {} }; }
+}
+function saveData(tenantId, data) { localStorage.setItem(keyFor(tenantId), JSON.stringify(data)); }
+function exportCsv(filename, rows) {
+  const csv = rows.map((row) => row.map((cell) => `"${String(cell).replaceAll('"', '""')}"`).join(";")).join("\n");
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" })); link.download = filename; link.click(); URL.revokeObjectURL(link.href);
+}
+
 export default function DashboardPlaceholder() {
-  const { tenant, logout } = useAuth();
+  const { tenant: agency, logout } = useAuth();
+  const [data, setData] = useState(() => loadData(agency?.tenantId));
+  const [tab, setTab] = useState("vue");
+  const [query, setQuery] = useState(""); const [filter, setFilter] = useState("tous");
+  const [showTenantForm, setShowTenantForm] = useState(false); const [step, setStep] = useState(1);
+  const [tenantForm, setTenantForm] = useState({ name: "", phone: "", unit: "", rent: "", dueDay: "5" }); const [formError, setFormError] = useState("");
+  const [paymentForm, setPaymentForm] = useState({ tenantId: "", amount: "", method: "Espèces", date: new Date().toISOString().slice(0, 10) });
+  const sidebarItems = [["vue", "Tableau de bord", "⌂"], ["locataires", "Locataires", "◎"], ["paiements", "Paiements", "F"], ["relances", "Relances", "✉"], ["paiements", "Rapports", "▥"]];
+  const update = (next) => { setData(next); saveData(agency.tenantId, next); };
+  const totals = useMemo(() => { const expected = data.tenants.reduce((s, t) => s + t.rent, 0); const collected = data.payments.reduce((s, p) => s + p.amount, 0); return { expected, collected, unpaid: Math.max(0, expected - collected), late: data.tenants.filter((t) => t.status === "retard").length }; }, [data]);
+  const visibleTenants = data.tenants.filter((t) => (filter === "tous" || t.status === filter) && `${t.name} ${t.unit}`.toLowerCase().includes(query.toLowerCase()));
+  const chartData = [{ month: "Avr.", value: 540000 }, { month: "Mai", value: 620000 }, { month: "Juin", value: 690000 }, { month: "Juil.", value: totals.collected }];
+  const addTenant = (event) => { event.preventDefault(); if (step === 1) { if (!tenantForm.name.trim() || !tenantForm.phone.trim()) return setFormError("Nom et téléphone sont obligatoires."); setFormError(""); return setStep(2); } if (!tenantForm.unit.trim() || !Number(tenantForm.rent) || Number(tenantForm.dueDay) < 1 || Number(tenantForm.dueDay) > 31) return setFormError("Indiquez un logement, un loyer et un jour d’échéance valide."); update({ ...data, tenants: [...data.tenants, { ...tenantForm, id: crypto.randomUUID(), rent: Number(tenantForm.rent), dueDay: Number(tenantForm.dueDay), status: "à relancer" }] }); setShowTenantForm(false); setStep(1); setTenantForm({ name: "", phone: "", unit: "", rent: "", dueDay: "5" }); };
+  const addPayment = (event) => { event.preventDefault(); if (!paymentForm.tenantId || !Number(paymentForm.amount)) return; const selected = data.tenants.find((t) => t.id === paymentForm.tenantId); update({ ...data, payments: [...data.payments, { ...paymentForm, id: crypto.randomUUID(), amount: Number(paymentForm.amount) }], tenants: data.tenants.map((t) => t.id === selected.id ? { ...t, status: "payé" } : t) }); setPaymentForm({ tenantId: "", amount: "", method: "Espèces", date: new Date().toISOString().slice(0, 10) }); };
+  const saveScenario = (timing, value) => update({ ...data, scenarios: { ...data.scenarios, [timing]: value } });
 
-  return (
-    <div className="min-h-screen bg-page">
-      <div className="w-full max-w-[var(--container)] mx-auto px-space-4 pt-space-6">
-        <div className="flex justify-between items-center mb-space-5">
-          <div>
-            <p className="inline-flex items-center gap-space-2 font-mono text-step--1 tracking-[0.06em] uppercase text-faint">
-              Tableau de bord
-            </p>
-            <h1 className="text-step-3 mt-space-1">
-              Bienvenue, {tenant?.agencyName}
-            </h1>
-          </div>
-          <Button variant="ghost" size="sm" onClick={logout}>
-            Se déconnecter
-          </Button>
-        </div>
-
-        <div className="bg-surface border border-dashed border-border-subtle-2 rounded-lg px-space-6 py-space-6 text-muted max-w-[640px]">
-          <p>
-            C'est ici que viendra le vrai tableau de bord : liste des
-            locataires, statuts de paiement, historique et export. Prochaine
-            étape : brancher le module « Gestion des biens et locataires »
-            (Module B du cahier des charges) sur cette page.
-          </p>
-        </div>
-      </div>
+  return <div className="min-h-screen bg-page text-primary lg:pl-72">
+      <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:w-72 flex-col border-r border-border-subtle bg-surface px-space-4 py-space-5">
+        <div><p className="font-display text-step-2 font-bold text-primary"><span className="text-accent">Kër</span>guiPa</p><p className="mt-space-1 text-step--1 text-muted truncate">{agency?.agencyName || "Agence immobilière"}</p><span className="inline-flex mt-space-3 rounded-pill border border-accent/30 bg-accent-soft px-space-2 py-1 text-step--1 text-accent">Plan Pro</span></div>
+        <nav aria-label="Navigation du tableau de bord" className="mt-space-7 flex flex-col gap-space-1">{sidebarItems.map(([id, label, icon], index) => <button key={`${label}-${index}`} onClick={() => setTab(id)} className={`flex items-center gap-space-3 rounded-sm px-space-3 py-space-3 text-left text-step--1 transition-colors ${tab === id ? "bg-accent-soft text-accent font-semibold" : "text-secondary hover:bg-surface-2 hover:text-primary"}`}><span className="w-4 text-center font-mono text-step--1">{icon}</span><span>{label}</span></button>)}</nav>
+        <div className="mt-auto rounded-md bg-surface-2 p-space-3"><div className="flex items-center gap-space-2"><span className="grid h-9 w-9 place-items-center rounded-full bg-accent text-page font-semibold">{agency?.agencyName?.slice(0, 2).toUpperCase() || "AG"}</span><div className="min-w-0"><p className="truncate text-step--1 font-medium text-primary">{agency?.agencyName || "Agence"}</p><button onClick={logout} className="mt-0.5 text-step--1 text-muted hover:text-danger">Se déconnecter</button></div></div></div>
+      </aside>
+    <div className="max-w-[var(--container)] mx-auto px-space-4 py-space-6">
+      <main className="min-w-0">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-space-3 mb-space-5"><div><h1 className="text-step-3">Pilotage de l’agence</h1><p className="text-muted mt-space-1">Vos loyers et relances, réunis au même endroit.</p></div><Button variant="gold" onClick={() => { setShowTenantForm(true); setStep(1); }}>+ Ajouter un locataire</Button></div>
+      <div className="lg:hidden mb-space-5"><label htmlFor="dashboard-navigation" className="visually-hidden">Section du tableau de bord</label><select id="dashboard-navigation" value={tab} onChange={(event) => setTab(event.target.value)} className="w-full bg-surface border border-border-subtle rounded-sm px-space-3 py-space-3 text-step--1 text-primary"><option value="vue">Vue d’ensemble</option><option value="locataires">Locataires</option><option value="relances">Scénarios de relance</option><option value="paiements">Paiements & rapports</option></select></div>
+      {tab === "vue" && <><div className="grid grid-cols-2 lg:grid-cols-4 gap-space-3">{[["Total attendu", totals.expected, "text-primary"], ["Collecté", totals.collected, "text-success"], ["Impayés", totals.unpaid, "text-accent"], ["En retard", totals.late, "text-danger"]].map(([label, value, color]) => <article key={label} className="rounded-md border border-border-subtle bg-surface p-space-3"><p className="text-step--1 text-muted">{label}</p><p className={`mt-space-2 text-step-2 font-semibold ${color}`}>{typeof value === "number" && label === "En retard" ? value : money(value)}</p></article>)}</div><section className="mt-space-5 rounded-lg border border-border-subtle bg-surface p-space-4 h-[330px]"><div className="flex justify-between"><div><h2 className="text-step-1">Encaissements</h2><p className="text-step--1 text-muted">Les quatre derniers mois</p></div></div><ResponsiveContainer width="100%" height="85%"><BarChart data={chartData}><XAxis dataKey="month" stroke="#8E8E96" /><YAxis stroke="#8E8E96" tickFormatter={(v) => `${Math.round(v / 1000)}k`} /><Tooltip formatter={(v) => money(v)} contentStyle={{ background: "#1D1D20", border: "1px solid rgba(255,255,255,.1)" }} /><Bar dataKey="value" fill="#C9A24B" radius={[6, 6, 0, 0]} /></BarChart></ResponsiveContainer></section></>}
+      {tab === "locataires" && <section className="rounded-lg border border-border-subtle bg-surface overflow-hidden"><div className="p-space-3 flex flex-col sm:flex-row gap-space-2 justify-between"><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Rechercher un locataire…" className="bg-page border border-border-subtle rounded-sm px-space-3 py-space-2 text-step--1" /><select value={filter} onChange={(e) => setFilter(e.target.value)} className="bg-page border border-border-subtle rounded-sm px-space-3 py-space-2 text-step--1"><option value="tous">Tous les statuts</option><option value="payé">Payé</option><option value="à relancer">À relancer</option><option value="retard">En retard</option></select></div><div className="overflow-x-auto"><table className="w-full text-left text-step--1"><thead className="bg-surface-2 text-muted"><tr>{["Locataire", "Logement", "Loyer", "Échéance", "Statut"].map((h) => <th key={h} className="p-space-3 font-medium">{h}</th>)}</tr></thead><tbody>{visibleTenants.map((t) => <tr key={t.id} className="border-t border-border-subtle"><td className="p-space-3"><p className="font-medium">{t.name}</p><p className="text-muted">{t.phone}</p></td><td className="p-space-3">{t.unit}</td><td className="p-space-3">{money(t.rent)}</td><td className="p-space-3">Le {t.dueDay}</td><td className="p-space-3"><span className={`rounded-pill px-2 py-1 ${t.status === "payé" ? "bg-success-soft text-success" : t.status === "retard" ? "bg-danger-soft text-danger" : "bg-accent-soft text-accent"}`}>{t.status}</span></td></tr>)}</tbody></table></div></section>}
+      {tab === "relances" && <section className="grid md:grid-cols-2 gap-space-3">{["J-3", "J-1", "J+1", "J+5"].map((timing) => <article key={timing} className="rounded-lg border border-border-subtle bg-surface p-space-4"><div className="flex items-center justify-between"><h2 className="text-step-1">Relance {timing}</h2><span className="font-mono text-step--1 text-accent">{data.scenarios[timing]?.length || 0}/480</span></div><p className="mt-space-1 text-step--1 text-muted">Variables : {"{{locataire}}, {{montant}}"}</p><textarea value={data.scenarios[timing] || ""} maxLength={480} onChange={(e) => saveScenario(timing, e.target.value)} className="mt-space-3 w-full min-h-28 bg-page border border-border-subtle rounded-sm p-space-3 text-step--1" /></article>)}</section>}
+      {tab === "paiements" && <div className="grid lg:grid-cols-[.85fr_1.15fr] gap-space-5"><form onSubmit={addPayment} className="rounded-lg border border-border-subtle bg-surface p-space-4"><h2 className="text-step-1">Enregistrer un paiement</h2><div className="mt-space-3 grid gap-space-3"><select required value={paymentForm.tenantId} onChange={(e) => setPaymentForm({ ...paymentForm, tenantId: e.target.value })} className="bg-page border border-border-subtle rounded-sm p-space-2"><option value="">Choisir un locataire</option>{data.tenants.map((t) => <option key={t.id} value={t.id}>{t.name} — {t.unit}</option>)}</select><input required type="number" min="1" placeholder="Montant (F CFA)" value={paymentForm.amount} onChange={(e) => setPaymentForm({ ...paymentForm, amount: e.target.value })} className="bg-page border border-border-subtle rounded-sm p-space-2" /><select value={paymentForm.method} onChange={(e) => setPaymentForm({ ...paymentForm, method: e.target.value })} className="bg-page border border-border-subtle rounded-sm p-space-2"><option>Espèces</option><option>Virement</option></select><input type="date" value={paymentForm.date} onChange={(e) => setPaymentForm({ ...paymentForm, date: e.target.value })} className="bg-page border border-border-subtle rounded-sm p-space-2" /><Button type="submit" variant="gold">Enregistrer</Button></div></form><section className="rounded-lg border border-border-subtle bg-surface p-space-4"><div className="flex justify-between gap-space-2"><div><h2 className="text-step-1">Rapport comptable</h2><p className="text-step--1 text-muted">Export des encaissements enregistrés.</p></div><Button size="sm" variant="ghost" onClick={() => exportCsv("encaissements-kerguipa.csv", [["Date", "Locataire", "Montant", "Mode"], ...data.payments.map((p) => [p.date, data.tenants.find((t) => t.id === p.tenantId)?.name || "", p.amount, p.method])])}>Exporter CSV</Button></div><div className="mt-space-3 space-y-2">{data.payments.slice().reverse().map((p) => <div key={p.id} className="flex justify-between border-t border-border-subtle pt-space-2 text-step--1"><span>{data.tenants.find((t) => t.id === p.tenantId)?.name} · {p.method}</span><strong>{money(p.amount)}</strong></div>)}</div></section></div>}
+      </main>
     </div>
-  );
+    {showTenantForm && <div className="fixed inset-0 z-30 bg-page/80 backdrop-blur-sm grid place-items-center p-space-3"><form onSubmit={addTenant} className="w-full max-w-[500px] rounded-lg border border-border-subtle-2 bg-surface p-space-5"><div className="flex justify-between"><div><p className="font-mono text-step--1 text-accent">ÉTAPE {step}/2</p><h2 className="text-step-2">Ajouter un locataire</h2></div><button type="button" onClick={() => setShowTenantForm(false)} className="text-muted">Fermer</button></div>{formError && <p className="mt-space-3 rounded-sm bg-danger-soft p-space-2 text-danger text-step--1">{formError}</p>}<div className="mt-space-4 grid gap-space-3">{step === 1 ? <><input autoFocus placeholder="Nom complet" value={tenantForm.name} onChange={(e) => setTenantForm({ ...tenantForm, name: e.target.value })} className="bg-page border border-border-subtle rounded-sm p-space-3" /><input placeholder="Téléphone WhatsApp" value={tenantForm.phone} onChange={(e) => setTenantForm({ ...tenantForm, phone: e.target.value })} className="bg-page border border-border-subtle rounded-sm p-space-3" /></> : <><input autoFocus placeholder="Logement (ex. Apt. 2A)" value={tenantForm.unit} onChange={(e) => setTenantForm({ ...tenantForm, unit: e.target.value })} className="bg-page border border-border-subtle rounded-sm p-space-3" /><input type="number" min="1" placeholder="Loyer mensuel (F CFA)" value={tenantForm.rent} onChange={(e) => setTenantForm({ ...tenantForm, rent: e.target.value })} className="bg-page border border-border-subtle rounded-sm p-space-3" /><input type="number" min="1" max="31" placeholder="Jour d’échéance" value={tenantForm.dueDay} onChange={(e) => setTenantForm({ ...tenantForm, dueDay: e.target.value })} className="bg-page border border-border-subtle rounded-sm p-space-3" /></>}<div className="flex justify-between"><Button type="button" variant="ghost" onClick={() => step === 1 ? setShowTenantForm(false) : setStep(1)}>{step === 1 ? "Annuler" : "Retour"}</Button><Button type="submit" variant="gold">{step === 1 ? "Continuer" : "Ajouter"}</Button></div></div></form></div>}
+  </div>;
 }

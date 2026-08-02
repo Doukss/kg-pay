@@ -12,21 +12,25 @@ export default function RegisterPage() {
   const { register } = useAuth();
   const [form, setForm] = useState(EMPTY_FORM);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
   const [loading, setLoading] = useState(false);
 
   function handleChange(e) {
     setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
+    setFieldErrors((errors) => ({ ...errors, [e.target.name]: "" }));
   }
 
   async function handleSubmit(e) {
     e.preventDefault();
     setError("");
+    setFieldErrors({});
     setLoading(true);
     try {
       await register(form);
       navigate("/dashboard");
     } catch (err) {
-      setError(err.message);
+      if (err.field) setFieldErrors({ [err.field]: err.message });
+      else setError(err.message || "Une erreur est survenue. Réessayez.");
     } finally {
       setLoading(false);
     }
@@ -62,6 +66,7 @@ export default function RegisterPage() {
           placeholder="Ex : Teranga Immobilier"
           value={form.agencyName}
           onChange={handleChange}
+          error={fieldErrors.agencyName}
           required
         />
         <Input
@@ -72,6 +77,7 @@ export default function RegisterPage() {
           placeholder="agence@exemple.sn"
           value={form.email}
           onChange={handleChange}
+          error={fieldErrors.email}
           required
         />
         <Input
@@ -82,6 +88,7 @@ export default function RegisterPage() {
           placeholder="+221 77 000 00 00"
           value={form.phone}
           onChange={handleChange}
+          error={fieldErrors.password}
           hint="Utilisé pour vos alertes internes, pas pour les locataires."
         />
         <Input

@@ -2,10 +2,12 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import Button from "../ui/Button.jsx";
+import { useAuth } from "../../context/AuthContext.jsx";
 
 export default function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const { isAuthenticated } = useAuth();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -83,7 +85,15 @@ export default function Navbar() {
           transition={{ duration: 0.6, delay: 0.4 }}
           className="hidden md:flex items-center gap-space-2"
         >
-          <Button
+          {isAuthenticated ? <Button
+            as={Link}
+            to="/dashboard"
+            variant="primary"
+            size="sm"
+            className="text-step--1 font-semibold bg-accent hover:bg-accent-600 text-page rounded-lg shadow-lg shadow-accent/20"
+          >
+            Tableau de bord
+          </Button> : <><Button
             as={Link}
             to="/login"
             variant="ghost"
@@ -105,6 +115,7 @@ export default function Navbar() {
               Créer un compte
             </span>
           </Button>
+          </>}
         </motion.div>
 
         {/* Bouton Menu Mobile */}
@@ -175,7 +186,16 @@ export default function Navbar() {
                 </motion.a>
               ))}
               <div className="flex flex-col gap-space-2 pt-space-3 border-t border-border-subtle">
-                <Button
+                {isAuthenticated ? <Button
+                  as={Link}
+                  to="/dashboard"
+                  variant="primary"
+                  size="sm"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="w-full justify-center text-step-0 font-semibold bg-accent hover:bg-accent-600 text-page"
+                >
+                  Tableau de bord
+                </Button> : <><Button
                   as={Link}
                   to="/login"
                   variant="ghost"
@@ -197,6 +217,7 @@ export default function Navbar() {
                     Créer un compte
                   </span>
                 </Button>
+                </>}
               </div>
             </div>
           </motion.div>

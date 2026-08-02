@@ -1,60 +1,93 @@
-// -----------------------------------------------------------------------------
-// API d'authentification — VERSION SIMULÉE (mock).
-//
-// Objectif : permettre de développer et démontrer tout le front (landing,
-// inscription, connexion, dashboard) sans attendre que le backend Laravel
-// soit prêt. Le reste de l'app (AuthContext, pages) ne parle qu'à ce fichier,
-// jamais directement à localStorage ou à une IA/API — donc le jour où le
-// vrai backend existe, il suffit de réécrire les 3 fonctions ci-dessous pour
-// qu'elles fassent de vrais appels fetch() vers VITE_API_URL. Rien d'autre
-// dans l'app n'a besoin de changer.
-// -----------------------------------------------------------------------------
+const ACCOUNTS_KEY = "kerguipa_accounts";
+const SESSION_KEY = "kerguipa_session";
 
-const STORAGE_KEY = 'kerguipa_session'
-const FAKE_LATENCY = 500
+function createAuthError(message, field) {
+  const error = new Error(message);
+  error.field = field;
+  return error;
+}
 
-function wait(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms))
+function readStorage(key, fallback) {
+  try {
+    const value = localStorage.getItem(key);
+    return value ? JSON.parse(value) : fallback;
+  } catch {
+    localStorage.removeItem(key);
+    return fallback;
+  }
+}
+
+function saveStorage(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    throw createAuthError("Impossible d’enregistrer vos données sur cet appareil. Vérifiez l’espace de stockage puis réessayez.");
+  }
+}
+
+function normalizeEmail(email) {
+  return email.trim().toLowerCase();
+}
+
+function validateRegistration({ agencyName, email, password }) {
+  if (!agencyName.trim()) throw createAuthError("Indiquez le nom de votre agence.", "agencyName");
+  if (!/^\S+@\S+\.\S+$/.test(email.trim())) throw createAuthError("Saisissez une adresse email valide.", "email");
+  if (password.length < 8) throw createAuthError("Le mot de passe doit contenir au moins 8 caractères.", "password");
+}
+
+function publicAccount(account) {
+  return {
+    tenantId: account.tenantId,
+    agencyName: account.agencyName,
+    email: account.email,
+    phone: account.phone || "",
+  };
 }
 
 export async function getSession() {
-  await wait(150)
-  const raw = localStorage.getItem(STORAGE_KEY)
-  return raw ? JSON.parse(raw) : null
+  const session = readStorage(SESSION_KEY, null);
+  return session && session.tenantId && session.email ? session : null;
 }
 
 export async function register({ agencyName, email, phone, password }) {
-  await wait(FAKE_LATENCY)
-  if (!agencyName || !email || !password) {
-    throw new Error('Merci de remplir tous les champs obligatoires.')
+  validateRegistration({ agencyName, email, password });
+  const accounts = readStorage(ACCOUNTS_KEY, []);
+  const normalizedEmail = normalizeEmail(email);
+
+  if (accounts.some((account) => account.email === normalizedEmail)) {
+    throw createAuthError("Un compte existe déjà avec cette adresse email. Connectez-vous plutôt.", "email");
   }
-  const session = {
-    tenantId: `tenant_${Date.now()}`,
-    agencyName,
-    email,
-    phone,
-  }
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(session))
-  return session
+
+  const account = {
+    tenantId: `tenant_${globalThis.crypto?.randomUUID?.() || Date.now()}`,
+    agencyName: agencyName.trim(),
+    email: normalizedEmail,
+    phone: phone.trim(),
+    // Démonstration locale uniquement : ne jamais stocker un mot de passe ainsi en production.
+    password,
+  };
+  saveStorage(ACCOUNTS_KEY, [...accounts, account]);
+
+  const session = publicAccount(account);
+  saveStorage(SESSION_KEY, session);
+  return session;
 }
 
 export async function login({ email, password }) {
-  await wait(FAKE_LATENCY)
-  if (!email || !password) {
-    throw new Error('Merci de saisir votre email et votre mot de passe.')
+  if (!/^\S+@\S+\.\S+$/.test(email.trim())) throw createAuthError("Saisissez votre adresse email.", "email");
+  if (!password) throw createAuthError("Saisissez votre mot de passe.", "password");
+
+  const normalizedEmail = normalizeEmail(email);
+  const account = readStorage(ACCOUNTS_KEY, []).find((item) => item.email === normalizedEmail);
+  if (!account || account.password !== password) {
+    throw createAuthError("Email ou mot de passe incorrect.");
   }
-  // En mode simulé, on accepte toute combinaison et on recrée une session
-  // de démonstration cohérente avec l'email saisi.
-  const session = {
-    tenantId: 'tenant_demo',
-    agencyName: email.split('@')[0],
-    email,
-    phone: '',
-  }
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(session))
-  return session
+
+  const session = publicAccount(account);
+  saveStorage(SESSION_KEY, session);
+  return session;
 }
 
 export function logout() {
-  localStorage.removeItem(STORAGE_KEY)
+  localStorage.removeItem(SESSION_KEY);
 }

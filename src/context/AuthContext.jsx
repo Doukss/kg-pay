@@ -8,10 +8,10 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    getSession().then((session) => {
-      setTenant(session)
-      setLoading(false)
-    })
+    getSession()
+      .then(setTenant)
+      .catch(() => setTenant(null))
+      .finally(() => setLoading(false))
   }, [])
 
   async function login(credentials) {

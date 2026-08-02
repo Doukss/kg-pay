@@ -4,9 +4,9 @@ import {
   Heart,
   MapPin,
   ArrowUpRight,
-  Github,
-  X,
-  Linkedin,
+  Code2,
+  MessageCircle,
+  BriefcaseBusiness,
   Mail,
 } from "lucide-react";
 
@@ -29,9 +29,9 @@ const footerLinks = {
 };
 
 const socialLinks = [
-  { icon: X, href: "#", label: "X (Twitter)" },
-  { icon: Linkedin, href: "#", label: "LinkedIn" },
-  { icon: Github, href: "#", label: "GitHub" },
+  { icon: MessageCircle, href: "#", label: "X (Twitter)" },
+  { icon: BriefcaseBusiness, href: "#", label: "LinkedIn" },
+  { icon: Code2, href: "#", label: "GitHub" },
   { icon: Mail, href: "mailto:contact@kerguipa.com", label: "Email" },
 ];
 

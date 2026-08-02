@@ -9,23 +9,27 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const [form, setForm] = useState({ email: "", password: "" });
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
   const [loading, setLoading] = useState(false);
 
   const { login } = useAuth();
 
   function handleChange(e) {
     setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
+    setFieldErrors((errors) => ({ ...errors, [e.target.name]: "" }));
   }
 
   async function handleSubmit(e) {
     e.preventDefault();
     setError("");
+    setFieldErrors({});
     setLoading(true);
     try {
       await login(form);
       navigate("/dashboard");
     } catch (err) {
-      setError(err.message);
+      if (err.field) setFieldErrors({ [err.field]: err.message });
+      else setError(err.message || "Une erreur est survenue. Réessayez.");
     } finally {
       setLoading(false);
     }
@@ -63,6 +67,7 @@ export default function LoginPage() {
           placeholder="agence@exemple.sn"
           value={form.email}
           onChange={handleChange}
+          error={fieldErrors.email}
           required
         />
         <Input
@@ -73,6 +78,7 @@ export default function LoginPage() {
           placeholder="••••••••"
           value={form.password}
           onChange={handleChange}
+          error={fieldErrors.password}
           required
         />
         <Button type="submit" variant="primary" disabled={loading}>
